@@ -67,4 +67,12 @@ export default [
   { id: 61, html: 'J’suis statutaire,<br> on peut rien me faire&#8239;!' },
   { id: 62, html: 'On a beau être génial,<br> on peut pas penser à tout&#8239;!' },
   { id: 63, html: 'Ça va&#8239;?<br>Mieux que le temps&#8239;!' },
+  { id: 64, html: 'Là où le chemin de fer commence, la logique s’arrête.' },
+  { id: 65, html: 'C’est dangereux.'},
+  { id: 66, html: 'Je n’ai plus de congé. Pas grave je vais prendre un MIOF<sup>*</sup>!<br><small><sup>*</sup>Motif Impérieux d’Ordre Familial.'},
+  { id: 67, html: 'C’est écrit où&#8239;?' },
+  { id: 68, html: 'Désolé, pas possible&#8239;!<br>Safety first&#8239;!' },
+  { id: 69, html: 'Si c’est pas compliqué, ça peut pas être juste&#8239;!' },
+  { id: 70, html: 'Désolé, on doit stopper le projet car ce n’est pas conforme avec le RGPD.' },
+  { id: 71, html: 'Si tu as compris la réorganisation, c’est qu’on te l’a mal expliquée&#8239;!' },
 ];
