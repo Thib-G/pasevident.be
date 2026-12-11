@@ -6,7 +6,7 @@
     />
     <div class="player">
       <span class="sep">
-        <router-link :to="prev"><i class="fa fa-step-backward" /></router-link>
+        <router-link :to="prev"><AppIcon name="step-backward" /></router-link>
       </span>
       <span class="sep">
         <a
@@ -15,20 +15,18 @@
           @keydown.prevent="togglePlay"
           aria-label="Play/Stop playback"
         >
-          <i
-            class="fa fa-stop"
+          <AppIcon
             v-if="appService.playing"
-            aria-hidden="true"
+            name="stop"
           />
-          <i
-            class="fa fa-play"
+          <AppIcon
             v-else
-            aria-hidden="true"
+            name="play"
           />
         </a>
       </span>
       <span class="sep">
-        <router-link :to="next"><i class="fa fa-step-forward" /></router-link>
+        <router-link :to="next"><AppIcon name="step-forward" /></router-link>
       </span>
     </div>
   </div>
@@ -36,9 +34,11 @@
 
 <script>
 import sentences from '@/assets/sentences';
+import AppIcon from '@/components/AppIcon.vue';
 import AppService from '@/services/app-service';
 
 export default {
+  components: { AppIcon },
   data() {
     return {
       appService: AppService,
@@ -50,11 +50,10 @@ export default {
     this.appService.playing = false;
     clearTimeout(this.timeout);
   },
-  beforeRouteUpdate(to, from, next) {
+  beforeRouteUpdate() {
     if (this.appService.playing) {
       this.play();
     }
-    next();
   },
   mounted() {
     this.updateTitle();
