@@ -74,4 +74,5 @@ export default [
   { id: 68, html: 'Désolé, pas possible&#8239;!<br>Safety first&#8239;!' },
   { id: 69, html: 'Si c’est pas compliqué, ça peut pas être juste&#8239;!' },
   { id: 70, html: 'Désolé, on doit stopper le projet car ce n’est pas conforme avec le RGPD.' },
+  { id: 71, html: 'Si tu as compris la réorganisation, c’est qu’on t’a mal expliqué&#8239;!' },
 ];
