@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "unicorn", "oxc", "vue"],
+  "plugins": ["eslint", "unicorn", "oxc"],
   "env": {
-    "browser": true
+    "browser": true,
+    "node": true
   },
   "categories": {
     "correctness": "error"

@@ -1,23 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
   <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <link rel="icon" href="%BASE_URL%img/favicon-large.png">
-    <title>Pas évident</title>
-    <meta property="og:title" content="Pas évident!" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <link rel="icon" href="/img/favicon-large.png" />
+    <link rel="stylesheet" href="/assets/style/app.css" />
+    <link rel="canonical" href="{{URL}}" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta property="og:title" content="{{TITLE}}" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://pasevident.be/" />
-    <meta property="og:image" content="%BASE_URL%img/pasevident.png" />
+    <meta property="og:url" content="{{URL}}" />
+    <meta property="og:image" content="https://pasevident.be/img/pasevident.png" />
     <meta property="og:image:alt" content="On a toujours fait comme ça" />
-    <meta property="og:description" content="Pasevident.be - Recueil de phrases démotivationnelles" />
+    <meta property="og:description" content="{{DESCRIPTION}}" />
+    <script src="/assets/playback.js" defer></script>
   </head>
   <body>
-    <noscript>
-      Ce site nécessite l'activation du JavaScript pour fonctionner.
-    </noscript>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="app">
+      <nav id="nav"><a href="/" {{HOME_CURRENT}}>Accueil</a></nav>
+      <main>{{CONTENT}}</main>
+    </div>
   </body>
 </html>

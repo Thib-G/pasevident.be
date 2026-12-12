@@ -3,7 +3,6 @@ import { FlatCompat } from '@eslint/eslintrc';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import js from '@eslint/js';
-import pluginVue from 'eslint-plugin-vue';
 import pluginOxlint from 'eslint-plugin-oxlint';
 import skipFormatting from 'eslint-config-prettier/flat';
 import { dirname } from 'node:path';
@@ -14,48 +13,35 @@ const compat = new FlatCompat({
 });
 
 export default defineConfig([
-  {
-    name: 'app/files-to-lint',
-    files: ['**/*.{vue,js,mjs,jsx}'],
-  },
-
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
-
-  {
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-      },
-    },
-  },
-
+  globalIgnores(['dist/**', 'dist-ssr/**', 'coverage/**']),
   js.configs.recommended,
   ...fixupConfigRules(compat.extends('airbnb-base')).map((config) => ({
     ...config,
-    files: ['src/**/*.{vue,js,mjs,jsx}'],
+    files: ['src/**/*.js', 'scripts/**/*.js', 'tests/**/*.js'],
   })),
   {
-    languageOptions: {
-      ecmaVersion: 'latest',
+    languageOptions: { ecmaVersion: 'latest', globals: globals.node },
+  },
+  {
+    files: ['src/**/*.js', 'scripts/**/*.js', 'tests/**/*.js'],
+    rules: {
+      'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
+      'import/extensions': ['error', 'ignorePackages', { js: 'always' }],
+      'import/prefer-default-export': 'off',
+      'no-console': ['error', { allow: ['error'] }],
     },
   },
-  ...pluginVue.configs['flat/essential'],
-
+  {
+    files: ['src/playback.js'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      'no-param-reassign': ['error', { props: false }],
+    },
+  },
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
-
   skipFormatting,
   {
-    files: ['src/**/*.{vue,js,mjs,jsx}'],
-    settings: {
-      'import/resolver': {
-        alias: {
-          map: [['@', './src']],
-          extensions: ['.js', '.mjs', '.jsx', '.vue', '.css'],
-        },
-      },
-    },
     rules: {
-      'import/extensions': ['error', 'ignorePackages', { js: 'never', mjs: 'never', jsx: 'never' }],
       semi: ['error', 'always'],
       'comma-dangle': ['error', 'always-multiline'],
     },
