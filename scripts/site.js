@@ -64,7 +64,12 @@ export function prepareSentences(sentences) {
     }
     validateWeekdays(parseFragment(html));
     ids.add(id);
-    return { ...sentence, path: `/${id}-${slug}.html`, text: plainText(html) };
+    return {
+      ...sentence,
+      path: `/${id}-${slug}.html`,
+      image: `/img/og/${id}-${slug}.png`,
+      text: plainText(html),
+    };
   });
 }
 
@@ -80,6 +85,11 @@ const icons = {
 
 export function icon(name) {
   return `<svg class="icon" viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true">${icons[name].map((path) => `<path d="${path}"/>`).join('')}</svg>`;
+}
+
+export function renderLegacyRedirect(sentences) {
+  const map = Object.fromEntries(sentences.map(({ id, path }) => [id, path]));
+  return `<script>(function(){var m=/^\\/(\\d+)\\/?$/.exec(location.pathname),p=m&&${JSON.stringify(map)}[m[1]];if(p)location.replace(p+location.search+location.hash)})()</script>`;
 }
 
 export function renderPage(template, sentences, index = null) {
@@ -113,21 +123,14 @@ export function renderPage(template, sentences, index = null) {
     TITLE: escapeHtml(title),
     URL: escapeHtml(url),
     DESCRIPTION: escapeHtml(description),
+    IMAGE: escapeHtml(`${origin}${sentence ? sentence.image : '/img/pasevident.png'}`),
+    IMAGE_ALT: escapeHtml(sentence ? sentence.text : 'On a toujours fait comme ça'),
     CONTENT: content,
+    LEGACY_REDIRECT: sentence ? '' : renderLegacyRedirect(sentences),
     HOME_CURRENT: sentence ? '' : ' aria-current="page"',
   };
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
     if (!(key in replacements)) throw new Error(`Unknown template field: ${key}`);
     return replacements[key];
   });
-}
-
-export function renderRedirects(sentences) {
-  return `<IfModule mod_negotiation.c>
-Options -MultiViews
-</IfModule>
-DirectoryIndex index.html
-RewriteEngine On
-${sentences.map(({ id, path }) => `RewriteRule ^${id}/?$ ${path} [R=301,L,NE]`).join('\n')}
-`;
 }

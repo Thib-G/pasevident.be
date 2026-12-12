@@ -2,7 +2,8 @@ import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sentences from '../src/assets/sentences/index.js';
-import { prepareSentences, renderPage, renderRedirects } from './site.js';
+import { renderOgImage } from './og.js';
+import { prepareSentences, renderPage } from './site.js';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -12,7 +13,6 @@ export async function build() {
   const documents = [
     ['index.html', renderPage(template, pages)],
     ...pages.map((sentence, index) => [sentence.path.slice(1), renderPage(template, pages, index)]),
-    ['.htaccess', renderRedirects(pages)],
   ];
   const staging = join(root, 'dist-staging');
   const output = join(root, 'dist');
@@ -28,6 +28,15 @@ export async function build() {
   });
   await cp(join(root, 'src/playback.js'), join(staging, 'assets/playback.js'));
   await cp(join(root, 'LICENSE-OCTICONS'), join(staging, 'LICENSE-OCTICONS'));
+  await mkdir(join(staging, 'img/og'), { recursive: true });
+  // Sequential: parallel renders of all sentences were slow and flaky.
+  await pages.reduce(
+    (previous, sentence) =>
+      previous
+        .then(() => renderOgImage(sentence))
+        .then((png) => writeFile(join(staging, sentence.image.slice(1)), png)),
+    Promise.resolve(),
+  );
   await Promise.all(documents.map(([name, html]) => writeFile(join(staging, name), html)));
   await rm(output, { recursive: true, force: true });
   await rename(staging, output);

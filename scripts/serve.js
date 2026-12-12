@@ -2,8 +2,6 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sentences from '../src/assets/sentences/index.js';
-import { prepareSentences } from './site.js';
 import { build, root } from './build.js';
 
 const types = {
@@ -19,8 +17,7 @@ const types = {
   '.eot': 'application/vnd.ms-fontobject',
 };
 
-export function createSiteServer(output, pages) {
-  const redirects = new Map(pages.map((sentence) => [String(sentence.id), sentence.path]));
+export function createSiteServer(output) {
   return createServer(async (request, response) => {
     try {
       if (!['GET', 'HEAD'].includes(request.method)) {
@@ -28,13 +25,9 @@ export function createSiteServer(output, pages) {
         return;
       }
       const url = new URL(request.url, 'http://localhost');
-      const legacy = /^\/(\d+)\/?$/.exec(url.pathname);
-      if (legacy && redirects.has(legacy[1])) {
-        response.writeHead(301, { Location: `${redirects.get(legacy[1])}${url.search}` }).end();
-        return;
-      }
       const path = decodeURIComponent(url.pathname);
-      const file = resolve(output, `.${path === '/' ? '/index.html' : path}`);
+      const isHome = path === '/' || /^\/\d+\/?$/.test(path);
+      const file = resolve(output, `.${isHome ? '/index.html' : path}`);
       if (
         !file.startsWith(`${output}${sep}`) ||
         path.split('/').some((part) => part.startsWith('.'))
@@ -66,9 +59,9 @@ export function createSiteServer(output, pages) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const pages = process.argv.includes('--build') ? await build() : prepareSentences(sentences);
+  if (process.argv.includes('--build')) await build();
   await stat(join(root, 'dist/index.html'));
-  const server = createSiteServer(join(root, 'dist'), pages);
+  const server = createSiteServer(join(root, 'dist'));
   server.listen(5173, '127.0.0.1', () => {
     process.stdout.write('Static site: http://127.0.0.1:5173 (Ctrl+C to stop)\n');
   });

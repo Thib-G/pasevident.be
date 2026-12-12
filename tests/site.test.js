@@ -10,7 +10,7 @@ import {
   plainText,
   prepareSentences,
   renderPage,
-  renderRedirects,
+  renderLegacyRedirect,
   slugify,
 } from '../scripts/site.js';
 
@@ -73,6 +73,16 @@ test('generated pages contain content, canonical metadata and valid navigation w
       assert.ok(links.includes(pages[(index + 1) % pages.length].path));
       assert.ok(!html.includes('type="module"'));
       assert.ok(!html.includes('{{'));
+      const meta = (property) =>
+        attribute(
+          elements(document, 'meta').find((node) => attribute(node, 'property') === property),
+          'content',
+        );
+      assert.equal(meta('og:image'), `https://pasevident.be${page.image}`);
+      assert.equal(meta('og:image:alt'), page.text);
+      const png = await readFile(join(output, page.image));
+      assert.equal(png.readUInt32BE(16), 1200);
+      assert.equal(png.readUInt32BE(20), 630);
       const button = elements(document, 'button')[0];
       assert.ok(button.attrs.some((item) => item.name === 'hidden'));
     }),
@@ -102,22 +112,20 @@ test('metadata is escaped and weekday pages have stable fallback paths', async (
   });
 });
 
-test('redirect map covers every legacy ID exactly, without a SPA fallback', () => {
+test('homepage embeds a legacy ID redirect map; sentence pages do not', async () => {
   const pages = prepareSentences(sentences);
-  const redirects = renderRedirects(pages);
-  assert.equal(
-    redirects.split('\n').filter((line) => line.startsWith('RewriteRule')).length,
-    pages.length,
-  );
+  const template = await readFile(join(root, 'index.html'), 'utf8');
+  const script = renderLegacyRedirect(pages);
   pages.forEach((page) => {
-    assert.ok(redirects.includes(`RewriteRule ^${page.id}/?$ ${page.path} [R=301,L,NE]`));
+    assert.ok(script.includes(`"${page.id}":"${page.path}"`));
   });
-  assert.ok(!redirects.includes('FallbackResource'));
+  assert.ok(renderPage(template, pages).includes(script));
+  assert.ok(!renderPage(template, pages, 0).includes('location.replace'));
 });
 
-test('preview serves canonical pages, permanent redirects, and real 404s', async (context) => {
+test('preview serves the homepage for numeric URLs, canonical pages, and real 404s', async (context) => {
   const pages = prepareSentences(sentences);
-  const server = createSiteServer(join(root, 'dist'), pages);
+  const server = createSiteServer(join(root, 'dist'));
   await new Promise((done) => {
     server.listen(0, '127.0.0.1', done);
   });
@@ -128,15 +136,13 @@ test('preview serves canonical pages, permanent redirects, and real 404s', async
       }),
   );
   const address = `http://127.0.0.1:${server.address().port}`;
+  const home = await (await fetch(`${address}/`)).text();
   await Promise.all(
-    ['/1', '/1/'].map(async (path) => {
-      const response = await fetch(`${address}${path}?source=old`, { redirect: 'manual' });
-      assert.equal(response.status, 301);
-      assert.equal(response.headers.get('location'), `${pages[0].path}?source=old`);
+    ['/1', '/1/', '/99999'].map(async (path) => {
+      assert.equal(await (await fetch(`${address}${path}`)).text(), home);
     }),
   );
   assert.equal((await fetch(`${address}${pages[0].path}`)).status, 200);
-  assert.equal((await fetch(`${address}/99999`)).status, 404);
   assert.equal((await fetch(`${address}/missing.html`)).status, 404);
   assert.equal((await fetch(`${address}/.htaccess`)).status, 404);
   assert.equal((await fetch(`${address}/assets/style/app.css`, { method: 'HEAD' })).status, 200);

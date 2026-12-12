@@ -25,9 +25,11 @@ npm test
 npm run lint
 ```
 
-Le build produit `dist/index.html`, une page par phrase, les ressources et `.htaccess`.
-Le serveur de développement/prévisualisation simule aussi les redirections des anciennes
-adresses, mais ne remplace pas les tests de configuration Apache.
+Le build produit `dist/index.html`, une page par phrase, une image Open Graph (1200×630,
+générée avec satori et resvg) par phrase dans `dist/img/og/`, et les ressources.
+Les anciennes adresses `/1`, `/1/`… sont servies avec `index.html` (comme le fait la
+configuration Apache, y compris dans le serveur de prévisualisation) ; un petit script
+de la page d’accueil redirige alors vers la page canonique.
 
 ## Ajouter ou modifier une phrase
 
@@ -49,40 +51,39 @@ le jour local du visiteur. Sans JavaScript, le texte de remplacement reste lisib
 Ils ne changent jamais l’adresse de la page.
 
 La lecture automatique passe à la phrase suivante après trois secondes, revient à la
-première après la dernière et conserve son état dans l’onglet via `sessionStorage`.
-Le bouton l’arrête immédiatement ; un retour à l’accueil l’arrête aussi. Si le stockage
-est bloqué, un message explique pourquoi cette fonction n’est pas disponible.
+première après la dernière. Son état est indiqué par le paramètre `?playing=1` dans
+l’adresse de la page, et se propage aux liens entre phrases. Le bouton l’arrête
+immédiatement ; un retour à l’accueil l’arrête aussi.
 
 ## Déploiement Apache
 
-Construire le site puis publier **le contenu de `dist/` à la racine du site**, y compris
-le fichier caché `.htaccess`. Node.js n’est nécessaire qu’au build, pas en production.
-Les favicons et le fichier de vérification Google sont copiés depuis `public/`.
+Construire le site puis publier **le contenu de `dist/` à la racine du site**. Node.js
+n’est nécessaire qu’au build, pas en production. Les favicons et le fichier de vérification
+Google sont copiés depuis `public/`. Aucun `.htaccess` n’est généré.
 
-Apache doit disposer de `mod_rewrite` et autoriser les directives utilisées
-(`AllowOverride FileInfo Indexes Options=MultiViews`, ou l’équivalent autorisé par l’hébergeur).
-Le fichier généré désactive `MultiViews`, définit `index.html` comme index et ajoute
-des règles exactes de redirection **HTTP 301** de `/1` et `/1/` vers la page canonique.
-Les paramètres de requête sont conservés.
+Le vhost doit servir `index.html` pour la racine et pour les adresses numériques
+(`/1`, `/1/`, `/123`…) qui n’existent pas comme fichiers :
 
-Avant de publier :
-1. Examiner les directives Apache/.htaccess existantes et intégrer les réglages
-   propres à l’hébergement ; ne pas les écraser sans vérification.
-2. Supprimer l’ancien fallback SPA (`FallbackResource`, règles vers `index.html`,
-   ou gestion des erreurs 404 renvoyant l’application).
-3. Vérifier que les pages canoniques sont bien présentes avant d’activer les 301.
-4. Tester sur Apache, car les navigateurs mettent les redirections permanentes en cache :
-
-```sh
-curl -I 'https://pasevident.be/1?source=test'
-curl -I 'https://pasevident.be/1/'
-curl -I 'https://pasevident.be/1-c-est-pas-evident.html'
-curl -I 'https://pasevident.be/99999'
+```apache
+RewriteRule ^$ /index.html [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^[0-9]+/?$ /index.html [L]
 ```
 
-Les deux premières réponses doivent être 301 avec la bonne destination (et le paramètre
-conservé), la troisième 200 et la dernière 404. Les URL inconnues ne doivent pas afficher
-l’accueil à la place d’une erreur.
+La page d’accueil contient un script qui, pour `/N` ou `/N/`, redirige (`location.replace`)
+vers la page canonique en conservant la requête et le fragment. Un identifiant inconnu
+affiche simplement l’accueil. Ces redirections nécessitent JavaScript et ne sont pas
+des 301 : les moteurs de recherche suivent les pages canoniques directement.
+
+Vérification :
+
+```sh
+curl -s 'https://pasevident.be/1' | grep -c 'location.replace'
+curl -I 'https://pasevident.be/1-c-est-pas-evident.html'
+```
+
+Le premier doit afficher `1` et le second répondre 200.
 
 Les icônes de contrôle sont des SVG simples. Le SVG GitHub provient d’Octicons
 (licence MIT, notice dans `LICENSE-OCTICONS`).
