@@ -3,8 +3,8 @@ export default [
   { id: 2, slug: 'on-a-toujours-fait-comme-ca', html: 'On a toujours fait comme ça.' },
   {
     id: 3,
-    slug: 'ca-va-comme-un-jour-comme-les-autres',
-    html: 'Ça va&#8239;? Comme un <span data-weekday>jour comme les autres</span>.',
+    slug: 'ca-va-comme-un-lundi',
+    html: 'Ça va&#8239;? Comme un <span data-weekday data-weekday-strike>lundi</span>.',
   },
   { id: 4, slug: 'une-de-moins-avant-la-retraite', html: 'Une de moins avant la retraite.' },
   { id: 5, slug: 'on-n-est-pas-aides', html: 'On n’est pas aidés.' },

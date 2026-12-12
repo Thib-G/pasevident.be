@@ -5,13 +5,33 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../src/playback.js', import.meta.url), 'utf8');
 
-function browser({ values = new Map(), home = false, unavailable = false } = {}) {
+function browser({
+  values = new Map(),
+  home = false,
+  unavailable = false,
+  weekday,
+  weekdaySentence = false,
+} = {}) {
   const events = {};
   const callbacks = new Map();
   const delays = [];
   const errors = [];
   const navigation = [];
-  const fragments = [{ textContent: 'fallback' }];
+  const fragments = [
+    {
+      textContent: weekdaySentence ? 'lundi' : 'fallback',
+      dataset: {},
+      hasAttribute(name) {
+        return weekdaySentence && name === 'data-weekday-strike';
+      },
+      replaceChildren(...children) {
+        this.children = children;
+        this.textContent = children
+          .map((child) => (typeof child === 'string' ? child : child.textContent))
+          .join('');
+      },
+    },
+  ];
   const icons = { play: {}, stop: {} };
   const button = {
     hidden: true,
@@ -39,6 +59,9 @@ function browser({ values = new Map(), home = false, unavailable = false } = {})
     querySelectorAll() {
       return fragments;
     },
+    createElement(tagName) {
+      return { tagName: tagName.toUpperCase(), textContent: '' };
+    },
   };
   const storage = {
     getItem(key) {
@@ -54,7 +77,17 @@ function browser({ values = new Map(), home = false, unavailable = false } = {})
   let counter = 0;
   const context = {
     document,
-    Intl,
+    Intl: {
+      DateTimeFormat: class {
+        constructor(locale, options) {
+          this.formatter = new Intl.DateTimeFormat(locale, options);
+        }
+
+        format(date) {
+          return weekday ?? this.formatter.format(date);
+        }
+      },
+    },
     Date,
     console: {
       error(...args) {
@@ -126,4 +159,15 @@ test('weekdays update and blocked storage explicitly disables playback', () => {
   assert.equal(page.error.hidden, false);
   assert.equal(page.button.hidden, true);
   assert.equal(page.callbacks.size, 0);
+});
+
+test('Monday stays unchanged; other days strike Monday and show the current day', () => {
+  const monday = browser({ weekday: 'lundi', weekdaySentence: true });
+  assert.equal(monday.fragments[0].textContent, 'lundi');
+
+  const tuesday = browser({ weekday: 'mardi', weekdaySentence: true });
+  assert.equal(tuesday.fragments[0].textContent, 'lundi mardi');
+  assert.equal(tuesday.fragments[0].children[0].tagName, 'S');
+  tuesday.events.pageshow();
+  assert.equal(tuesday.fragments[0].textContent, 'lundi mardi');
 });

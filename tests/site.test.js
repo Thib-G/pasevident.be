@@ -107,7 +107,11 @@ test('metadata is escaped and weekday pages have stable fallback paths', async (
     const sentence = prepareSentences(sentences).find((item) => item.id === id);
     const html = renderPage(template, [sentence], 0);
     assert.ok(html.includes('data-weekday'));
-    assert.ok(html.includes('jour comme les autres'));
+    if (id === 3) {
+      assert.ok(html.includes('data-weekday-strike>lundi'));
+    } else {
+      assert.ok(html.includes('jour comme les autres'));
+    }
     assert.ok(!sentence.path.includes('vendredi'));
   });
 });

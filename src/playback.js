@@ -34,7 +34,20 @@
   function restore() {
     stopTimer();
     document.querySelectorAll('[data-weekday]').forEach((fragment) => {
-      fragment.textContent = new Intl.DateTimeFormat('fr', { weekday: 'long' }).format(new Date());
+      const weekday = new Intl.DateTimeFormat('fr', { weekday: 'long' }).format(new Date());
+      if (!fragment.hasAttribute('data-weekday-strike')) {
+        fragment.textContent = weekday;
+        return;
+      }
+      const original = fragment.dataset.originalWeekday ?? fragment.textContent;
+      fragment.dataset.originalWeekday = original;
+      if (weekday === original) {
+        fragment.textContent = original;
+      } else {
+        const struck = document.createElement('s');
+        struck.textContent = original;
+        fragment.replaceChildren(struck, ' ', weekday);
+      }
     });
     if (quote) {
       document.title = `Pas évident.be - ${quote.innerText.replace(/\s+/gu, ' ').trim()}`;
