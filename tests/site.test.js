@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { parse } from 'parse5';
 import sentences from '../src/assets/sentences/index.js';
 import { build, root } from '../scripts/build.js';
@@ -125,6 +126,17 @@ test('homepage embeds a legacy ID redirect map; sentence pages do not', async ()
   });
   assert.ok(renderPage(template, pages).includes(script));
   assert.ok(!renderPage(template, pages, 0).includes('location.replace'));
+
+  const redirect = (pathname, search = '', hash = '') => {
+    let destination;
+    runInNewContext(script.slice('<script>'.length, -'</script>'.length), {
+      location: { pathname, search, hash, replace: (value) => { destination = value; } },
+    });
+    return destination;
+  };
+  assert.equal(redirect('/99999', '?source=legacy', '#top'), '/?source=legacy#top');
+  assert.equal(redirect('/'), undefined);
+  assert.equal(redirect('/1'), pages.find((page) => page.id === 1).path);
 });
 
 test('preview serves the homepage for numeric URLs, canonical pages, and real 404s', async (context) => {

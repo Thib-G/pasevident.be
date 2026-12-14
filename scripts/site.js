@@ -89,7 +89,7 @@ export function icon(name) {
 
 export function renderLegacyRedirect(sentences) {
   const map = Object.fromEntries(sentences.map(({ id, path }) => [id, path]));
-  return `<script>(function(){var m=/^\\/(\\d+)\\/?$/.exec(location.pathname),p=m&&${JSON.stringify(map)}[m[1]];if(p)location.replace(p+location.search+location.hash)})()</script>`;
+  return `<script>(function(){var m=/^\\/(\\d+)\\/?$/.exec(location.pathname),p=m&&${JSON.stringify(map)}[m[1]];if(m)location.replace((p||'/')+location.search+location.hash)})()</script>`;
 }
 
 export function renderPage(template, sentences, index = null) {
