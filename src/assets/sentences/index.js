@@ -242,4 +242,9 @@ export default [
     slug: 'si-tu-as-compris-la-reorganisation-c-est-qu-on-te-l-a-mal-expliquee',
     html: 'Si tu as compris la réorganisation, c’est qu’on te l’a mal expliquée&#8239;!',
   },
+  {
+    id: 72,
+    slug: 'toujours-delicat',
+    html: 'Toujours délicat.',
+  },
 ];
